@@ -121,7 +121,8 @@
 
 <script>
 const API_KEY = 'YOUR_WEATHERAPI_KEY'; // Replace with your WeatherAPI key
-const citiesList = ["London","New York","Tokyo","Paris","Delhi","Mumbai","Sydney","Dubai","Beijing","Cairo"];
+const citiesList = ["Warangal","Hyderabad","Delhi","Mumbai","Chennai","Bangalore","Kolkata","Pune","Jaipur","Ahmedabad"];
+
 document.querySelectorAll('.card').forEach(card=>{
   const input = card.querySelector('.city-input');
   const select = card.querySelector('.city-suggestions');
@@ -138,9 +139,13 @@ document.querySelectorAll('.card').forEach(card=>{
   });
 
   button.addEventListener('click',()=>{
-    const city = select.value || input.value;
+    let city = select.value || input.value;
     if(!city){ infoDiv.innerHTML='<p>Please enter a city.</p>'; return; }
+
+    // Capitalize first letter and append country code for India
+    city = city.charAt(0).toUpperCase() + city.slice(1) + ',IN';
     infoDiv.innerHTML='<p>Loading...</p>';
+
     fetch(`https://api.weatherapi.com/v1/forecast.json?key=${API_KEY}&q=${encodeURIComponent(city)}&days=1&aqi=no&alerts=no`)
       .then(res=>{ if(!res.ok) throw new Error('City not found'); return res.json(); })
       .then(data=>{
