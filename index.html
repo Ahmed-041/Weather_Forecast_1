@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Realtime Weather Forecasting</title>
+<style>
+  body {
+    margin: 0;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: linear-gradient(to bottom, #4facfe, #00f2fe);
+    color: #fff;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  h1 {
+    text-align: center;
+    margin: 20px 0;
+    font-size: 2.5rem;
+    text-shadow: 1px 1px 5px rgba(0,0,0,0.2);
+  }
+  .cards-container {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 20px;
+    padding: 20px;
+    flex-grow: 1;
+  }
+  .card {
+    background: rgba(255,255,255,0.1);
+    backdrop-filter: blur(10px);
+    border-radius: 20px;
+    padding: 20px;
+    width: 300px;
+    min-height: 450px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    transition: transform 0.3s;
+  }
+  .card:hover { transform: translateY(-5px); }
+  .card h2 { margin: 0 0 10px 0; }
+  input[type="text"], select, button {
+    width: 100%;
+    padding: 8px 12px;
+    margin-bottom: 10px;
+    border-radius: 10px;
+    border: none;
+    font-size: 1rem;
+  }
+  button {
+    background: #00f2fe;
+    color: #000;
+    font-weight: bold;
+    cursor: pointer;
+    transition: background 0.3s;
+  }
+  button:hover { background: #4facfe; }
+  .weather-info { text-align: center; }
+  .weather-info img { width: 80px; height: 80px; }
+  .sun {
+    width: 100px; height: 100px;
+    background: radial-gradient(circle, #fffc00, #ffdd00);
+    border-radius: 50%;
+    margin: 10px 0;
+    box-shadow: 0 0 20px 5px #fffc00;
+    animation: rotate 5s linear infinite;
+  }
+  @keyframes rotate { 0%{transform:rotate(0deg);}100%{transform:rotate(360deg);} }
+  .hourly {
+    display: flex; overflow-x: auto;
+    margin-top: 10px; gap: 10px; padding-bottom: 10px;
+  }
+  .hour {
+    background: rgba(255,255,255,0.2);
+    border-radius: 15px;
+    padding: 10px;
+    min-width: 70px;
+    text-align: center;
+    flex-shrink: 0;
+  }
+  footer {
+    text-align: center;
+    padding: 10px;
+    background: rgba(0,0,0,0.2);
+    font-weight: bold;
+  }
+  @media(max-width:1000px){ .cards-container { flex-direction: column; align-items: center; } }
+</style>
+</head>
+<body>
+<h1>Realtime Weather Forecasting</h1>
+<div class="cards-container">
+  <div class="card" id="card1">
+    <h2>Location 1</h2>
+    <input type="text" placeholder="Enter city..." class="city-input">
+    <select class="city-suggestions"></select>
+    <button class="get-weather">Get Weather</button>
+    <div class="weather-info"></div>
+  </div>
+  <div class="card" id="card2">
+    <h2>Location 2</h2>
+    <input type="text" placeholder="Enter city..." class="city-input">
+    <select class="city-suggestions"></select>
+    <button class="get-weather">Get Weather</button>
+    <div class="weather-info"></div>
+  </div>
+  <div class="card" id="card3">
+    <h2>Location 3</h2>
+    <input type="text" placeholder="Enter city..." class="city-input">
+    <select class="city-suggestions"></select>
+    <button class="get-weather">Get Weather</button>
+    <div class="weather-info"></div>
+  </div>
+</div>
+<footer>Designed and Developed by Ahmed</footer>
+
+<script>
+const API_KEY = 'YOUR_WEATHERAPI_KEY'; // Replace with your WeatherAPI key
+const citiesList = ["London","New York","Tokyo","Paris","Delhi","Mumbai","Sydney","Dubai","Beijing","Cairo"];
+document.querySelectorAll('.card').forEach(card=>{
+  const input = card.querySelector('.city-input');
+  const select = card.querySelector('.city-suggestions');
+  const button = card.querySelector('.get-weather');
+  const infoDiv = card.querySelector('.weather-info');
+
+  input.addEventListener('input',()=>{
+    select.innerHTML='';
+    const filtered = citiesList.filter(c=>c.toLowerCase().includes(input.value.toLowerCase()));
+    filtered.forEach(c=>{
+      const option = document.createElement('option');
+      option.value=c; option.textContent=c; select.appendChild(option);
+    });
+  });
+
+  button.addEventListener('click',()=>{
+    const city = select.value || input.value;
+    if(!city){ infoDiv.innerHTML='<p>Please enter a city.</p>'; return; }
+    infoDiv.innerHTML='<p>Loading...</p>';
+    fetch(`https://api.weatherapi.com/v1/forecast.json?key=${API_KEY}&q=${encodeURIComponent(city)}&days=1&aqi=no&alerts=no`)
+      .then(res=>{ if(!res.ok) throw new Error('City not found'); return res.json(); })
+      .then(data=>{
+        const {location,current,forecast}=data;
+        infoDiv.innerHTML='';
+        if(current.condition.text.toLowerCase().includes('sun') || current.condition.text.toLowerCase().includes('clear')){
+          const sun = document.createElement('div'); sun.className='sun'; infoDiv.appendChild(sun);
+        }
+        const weatherHTML=`<h3>${location.name}, ${location.country}</h3>
+          <img src="${current.condition.icon}" alt="${current.condition.text}">
+          <p>${current.condition.text}</p>
+          <p>Temp: ${current.temp_c} °C</p>
+          <p>Humidity: ${current.humidity}%</p>
+          <p>Wind: ${current.wind_kph} kph</p>`;
+        infoDiv.insertAdjacentHTML('beforeend',weatherHTML);
+
+        const hourlyDiv = document.createElement('div'); hourlyDiv.className='hourly';
+        forecast.forecastday[0].hour.slice(0,12).forEach(h=>{
+          const hourEl=document.createElement('div'); hourEl.className='hour';
+          hourEl.innerHTML=`<p>${h.time.split(' ')[1]}</p>
+            <img src="${h.condition.icon}" alt="${h.condition.text}" width="40">
+            <p>${h.temp_c}°C</p>`;
+          hourlyDiv.appendChild(hourEl);
+        });
+        infoDiv.appendChild(hourlyDiv);
+      })
+      .catch(err=>{ infoDiv.innerHTML=`<p style="color:#ff0;">Error: ${err.message}</p>`; });
+  });
+});
+</script>
+</body>
+</html>
